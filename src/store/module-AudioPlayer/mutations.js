@@ -165,6 +165,16 @@ const mutations = {
   SET_FORWARD_SEEK_TIME: (state, value) => {
     state.forwardSeekTime = value
   },
+  SET_WORK_CARD_COLUMNS: (state, config) => {
+    const normalizeColumns = (value, fallback) => {
+      const columns = Number(value)
+      return Number.isInteger(columns) && (columns === 0 || (columns >= 2 && columns <= 8))
+        ? columns
+        : fallback
+    }
+    state.workCardColumnsTablet = normalizeColumns(config.workCardColumnsTablet, 4)
+    state.workCardColumnsDesktop = normalizeColumns(config.workCardColumnsDesktop, 0)
+  },
   SET_REWIND_SEEK_MODE: (state, value) => {
     state.rewindSeekMode = value
   },

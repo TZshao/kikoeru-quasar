@@ -307,6 +307,7 @@ export default {
     sharedConfig (config) {
       this.SET_REWIND_SEEK_TIME(config.rewindSeekTime);
       this.SET_FORWARD_SEEK_TIME(config.forwardSeekTime);
+      this.SET_WORK_CARD_COLUMNS(config);
     },
   },
 
@@ -367,6 +368,7 @@ export default {
     ...mapMutations('AudioPlayer', [
       'SET_REWIND_SEEK_TIME',
       'SET_FORWARD_SEEK_TIME',
+      'SET_WORK_CARD_COLUMNS',
       'SET_AI_SERVER_URL',
       'TOGGLE_DARK_MODE',
     ]),

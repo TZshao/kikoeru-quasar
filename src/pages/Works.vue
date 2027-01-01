@@ -221,8 +221,8 @@
 
         <!--旧式的workCard展示-->
         <div v-else-if="oldWorkCardUIStyle" class="row q-col-gutter-x-md q-col-gutter-y-lg">
-          <div class="col-xs-12 col-sm-6 col-md-4" v-for="work in works" :key="work.id"
-            :class="detailMode ? 'col-lg-3 col-xl-2': 'col-lg-2 col-xl-2'"
+          <div class="work-grid-item" v-for="work in works" :key="work.id"
+            :style="workGridItemStyle"
           >
             <OldWorkCard :metadata="work" :thumbnailMode="!detailMode" class="fit"/>
           </div>
@@ -230,10 +230,9 @@
 
         <!--解决android平台hover事件不像safari那样及时响应的问题，需要手动添加触摸响应时间-->
         <div v-else-if="$q.platform.is.android && $q.platform.has.touch" class="row q-col-gutter-x-md q-col-gutter-y-lg">
-          <div class="col-xs-12 col-sm-6 col-md-4" v-for="work in works" :key="work.id"
+          <div class="work-grid-item" v-for="work in works" :key="work.id"
             @touchstart="()=>onWorkCardTouch(work.id)"
-            :class="detailMode ? 'col-lg-3 col-xl-2': 'col-lg-2 col-xl-2'"
-            :style="{ '--sim-hover-work-card': work.id === touchedWorkId ? '1' : '0'}"
+            :style="Object.assign({}, workGridItemStyle, { '--sim-hover-work-card': work.id === touchedWorkId ? '1' : '0'})"
           >
             <WorkCard :metadata="work" :thumbnailMode="!detailMode" class="fit"/>
           </div>
@@ -241,9 +240,8 @@
 
         <!--正常的workCard展示-->
         <div v-else class="row q-col-gutter-x-md q-col-gutter-y-lg">
-          <div class="col-xs-12 col-sm-6 col-md-4" v-for="work in works" :key="work.id"
-            :class="detailMode ? 'col-lg-3 col-xl-2': 'col-lg-2 col-xl-2'"
-            style="--sim-hover-work-card: 0"
+          <div class="work-grid-item" v-for="work in works" :key="work.id"
+            :style="Object.assign({}, workGridItemStyle, { '--sim-hover-work-card': '0' })"
           >
             <WorkCard :metadata="work" :thumbnailMode="!detailMode" class="fit"/>
           </div>
@@ -394,6 +392,25 @@ export default {
   },
 
   computed: {
+    workGridColumns () {
+      const width = this.$q.screen.width
+      if (width < 600) return 1
+
+      const configuredColumns = width < 1440 ? this.workCardColumnsTablet : this.workCardColumnsDesktop
+      if (configuredColumns >= 2 && configuredColumns <= 8) return configuredColumns
+
+      // 自动模式保持 Quasar 原有的断点和详细 / 缩略图布局。
+      if (width < 1024) return 2
+      if (width < 1440) return 3
+      if (width < 1920) return this.detailMode ? 4 : 6
+      return 6
+    },
+
+    workGridItemStyle () {
+      const width = `${100 / this.workGridColumns}%`
+      return { flexBasis: width, width, maxWidth: width }
+    },
+
     // 普通关键字、tag/va/circle 过滤都转换成统一搜索条件
     searchConditions () {
       const query = this.$route.query
@@ -502,6 +519,8 @@ export default {
       'oldWorkCardUIStyle',
       'enableShowRecent',
       'workListMode',
+      'workCardColumnsTablet',
+      'workCardColumnsDesktop',
     ]),
   },
 
@@ -915,6 +934,12 @@ export default {
 </script>
 
 <style lang="scss" scoped>
+  .work-grid-item {
+    flex-grow: 0;
+    flex-shrink: 0;
+    min-width: 0;
+  }
+
   .list {
     // 宽度 >= $breakpoint-sm-min
     @media (min-width: $breakpoint-sm-min) {

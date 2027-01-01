@@ -147,6 +147,55 @@
     </q-card>
     <q-card class="q-ma-md">
       <q-toolbar>
+        <q-toolbar-title>作品卡片布局</q-toolbar-title>
+      </q-toolbar>
+
+      <q-card-section class="text-grey-7">
+        保存后全站生效，其他已打开的页面刷新后应用。手机保持原布局；每行数量越多，卡片越小。
+      </q-card-section>
+
+      <q-list>
+        <q-item>
+          <q-item-section>
+            <q-item-label>平板每行卡片数量</q-item-label>
+            <q-item-label caption>默认 4 列；选择自动时沿用原来的屏幕适配布局。</q-item-label>
+          </q-item-section>
+          <q-item-section avatar>
+            <q-select
+              v-model="config.workCardColumnsTablet"
+              :options="workCardColumnsOptions"
+              emit-value
+              map-options
+              outlined
+              dense
+              style="min-width: 140px;"
+              data-testid="work-card-columns-tablet"
+            />
+          </q-item-section>
+        </q-item>
+        <q-item>
+          <q-item-section>
+            <q-item-label>桌面每行卡片数量</q-item-label>
+            <q-item-label caption>默认自动；详细卡片与缩略图模式继续使用原来的自动列数。</q-item-label>
+          </q-item-section>
+          <q-item-section avatar>
+            <q-select
+              v-model="config.workCardColumnsDesktop"
+              :options="workCardColumnsOptions"
+              emit-value
+              map-options
+              outlined
+              dense
+              style="min-width: 140px;"
+              data-testid="work-card-columns-desktop"
+            />
+          </q-item-section>
+        </q-item>
+      </q-list>
+    </q-card>
+
+    <q-card class="q-ma-md">
+      <q-toolbar>
         <q-toolbar-title>播放器设置</q-toolbar-title>
       </q-toolbar>
 
@@ -603,7 +652,20 @@ export default {
 
   data () {
     return {
-      config: {},
+      config: {
+        workCardColumnsTablet: 4,
+        workCardColumnsDesktop: 0,
+      },
+      workCardColumnsOptions: [
+        { label: '自动', value: 0 },
+        { label: '2 列', value: 2 },
+        { label: '3 列', value: 3 },
+        { label: '4 列', value: 4 },
+        { label: '5 列', value: 5 },
+        { label: '6 列', value: 6 },
+        { label: '7 列', value: 7 },
+        { label: '8 列', value: 8 },
+      ],
       loading: false,
       refreshTagsLoading: false,
       rewindSeekTime: '5',
@@ -678,7 +740,7 @@ export default {
     requestConfig () {
       this.$axios.get('/api/config/admin')
         .then((response) => {
-          this.config = response.data.config;
+          this.config = Object.assign({ workCardColumnsTablet: 4, workCardColumnsDesktop: 0 }, response.data.config);
           // Integer => String
           this.rewindSeekTime = this.config.rewindSeekTime.toString()
           this.forwardSeekTime = this.config.forwardSeekTime.toString()
@@ -704,9 +766,16 @@ export default {
       this.$axios.put('/api/config/admin', {
         config: this.config
       })
-        .then((response) => {
+        .then(async (response) => {
           this.loading = false
           this.showSuccNotif(response.data.message)
+          this.$store.commit('AudioPlayer/SET_WORK_CARD_COLUMNS', this.config)
+          try {
+            const sharedResponse = await this.$axios.get('/api/config/shared')
+            this.$store.commit('AudioPlayer/SET_WORK_CARD_COLUMNS', sharedResponse.data.sharedConfig)
+          } catch (error) {
+            this.showWarnNotif('配置已保存，刷新首页后应用布局设置。')
+          }
         })
         .catch((error) => {
           this.loading = false
